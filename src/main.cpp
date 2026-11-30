@@ -152,18 +152,35 @@ QString shortNumber(const QString &value)
     return QString::number(v, 'f', 1);
 }
 
-// Валюта из настроек; auto — первая в ответе.
+// Валюта из настроек. auto — стабильный выбор: CNY, затем USD, затем первая
+// по алфавиту. DeepSeek отдаёт balance_infos в произвольном порядке, поэтому
+// «первая в ответе» прыгала между валютами при каждом обновлении.
 const BalanceInfo *pickInfo(const BalanceResult &result, const QString &currency)
 {
     if (result.infos.isEmpty())
         return nullptr;
+
     if (currency.compare(QLatin1String("auto"), Qt::CaseInsensitive) != 0) {
         for (const BalanceInfo &info : result.infos) {
             if (info.currency.compare(currency, Qt::CaseInsensitive) == 0)
                 return &info;
         }
+        return &result.infos.first();
     }
-    return &result.infos.first();
+
+    for (const char *preferred : {"CNY", "USD"}) {
+        for (const BalanceInfo &info : result.infos) {
+            if (info.currency.compare(QLatin1String(preferred), Qt::CaseInsensitive) == 0)
+                return &info;
+        }
+    }
+
+    const BalanceInfo *first = &result.infos.first();
+    for (const BalanceInfo &info : result.infos) {
+        if (info.currency.compare(first->currency, Qt::CaseInsensitive) < 0)
+            first = &info;
+    }
+    return first;
 }
 
 } // namespace
@@ -756,8 +773,10 @@ static int runCheck(int argc, char **argv)
         parts << QStringLiteral("%1 %2 (granted %3, topped up %4)")
                      .arg(info.total, info.currency, info.granted, info.toppedUp);
     }
-    std::printf("OK available=%d\n%s\n", result.available ? 1 : 0,
-                qPrintable(parts.join(QStringLiteral("\n"))));
+    const BalanceInfo *shown = pickInfo(result, settings.general.currency);
+    std::printf("OK available=%d\n%s\ndisplay=%s\n", result.available ? 1 : 0,
+                qPrintable(parts.join(QStringLiteral("\n"))),
+                qPrintable(shown ? shown->currency : QString()));
     logLine(QStringLiteral("check OK ") + provider.title + QStringLiteral(": ") +
             parts.join(QStringLiteral("; ")));
     return 0;

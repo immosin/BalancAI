@@ -70,7 +70,8 @@ function Invoke-Case {
 
 try {
     Write-Host 'Проверки:'
-    Invoke-Case 'deepseek 200' @('--check', '--url', 'http://127.0.0.1:8765/user/balance') 0 @('available=1', '44.10 CNY', '2.24 USD')
+    Invoke-Case 'deepseek 200' @('--check', '--url', 'http://127.0.0.1:8765/user/balance') 0 @('available=1', '44.10 CNY', '2.24 USD', 'display=CNY')
+    Invoke-Case 'deepseek 200, обратный порядок' @('--check', '--url', 'http://127.0.0.1:8765/user/balance-reversed') 0 @('display=CNY')
     Invoke-Case 'deepseek 401' @('--check', '--url', 'http://127.0.0.1:8765/unauth') 4 @('401')
     Invoke-Case 'deepseek 500' @('--check', '--url', 'http://127.0.0.1:8765/boom') 1 @('500')
     Invoke-Case 'kimi (moonshot) 200' @('--check', '--provider', 'kimi') 0 @('available=1', '49.59 USD', '46.59', '3.00')

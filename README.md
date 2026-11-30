@@ -79,7 +79,7 @@ cd deepseek-tray && qmake && make -j"$(nproc)"
 [settings]
 refresh_minutes=5          ; период опроса, минуты (1–1440)
 low_balance_threshold=10   ; общий порог уведомления (0 — выключить)
-currency=auto              ; auto, CNY или USD
+currency=auto              ; auto, CNY или USD (auto: CNY, затем USD)
 provider=deepseek          ; id активного источника
 
 [providers.deepseek]
