@@ -9,11 +9,22 @@
 QString appDataDir()
 {
     const QByteArray override = qgetenv("DSBAL_DATA_DIR");
-    QString dir;
-    if (!override.trimmed().isEmpty())
-        dir = QString::fromUtf8(override).trimmed();
-    else
-        dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (!override.trimmed().isEmpty()) {
+        const QString dir = QString::fromUtf8(override).trimmed();
+        QDir().mkpath(dir);
+        return dir;
+    }
+
+#if defined(Q_OS_WIN)
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+#else
+    // XDG: $XDG_CONFIG_HOME/deepseek-tray или ~/.config/deepseek-tray
+    const QByteArray xdg = qgetenv("XDG_CONFIG_HOME");
+    QString base = xdg.trimmed().isEmpty() ? QDir::homePath() + QStringLiteral("/.config")
+                                           : QString::fromUtf8(xdg).trimmed();
+    QString dir = base + QStringLiteral("/deepseek-tray");
+#endif
+
     QDir().mkpath(dir);
     return dir;
 }

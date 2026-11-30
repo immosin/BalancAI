@@ -1,4 +1,4 @@
-QT += core gui widgets
+QT += core gui widgets network
 
 CONFIG += c++17
 CONFIG -= debug_and_release
@@ -17,7 +17,11 @@ HEADERS += src/appdirs.h \
            src/provider.h \
            src/settings.h
 
-RC_FILE = src/app.rc
+# Windows: WinHTTP (системный TLS). Linux и другие платформы: Qt Network.
+win32 {
+    DEFINES += DSBAL_HTTP_WINHTTP
+    LIBS += -lwinhttp
+    RC_FILE = src/app.rc
+}
 
-LIBS += -lwinhttp
-QMAKE_CXXFLAGS += /utf-8
+msvc: QMAKE_CXXFLAGS += /utf-8

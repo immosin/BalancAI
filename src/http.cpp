@@ -1,5 +1,7 @@
 #include "http.h"
 
+#if defined(DSBAL_HTTP_WINHTTP)
+
 #include <windows.h>
 #include <winhttp.h>
 
@@ -59,10 +61,10 @@ HttpResult httpGet(const std::string &url, const std::string &bearer)
         return res;
     }
 
-    HINTERNET session = WinHttpOpen(L"DeepSeekTray/0.4", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    HINTERNET session = WinHttpOpen(L"DeepSeekTray/0.5", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                                     WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session)
-        session = WinHttpOpen(L"DeepSeekTray/0.4", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+        session = WinHttpOpen(L"DeepSeekTray/0.5", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                               WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session) {
         res.error = "WinHttpOpen: " + lastWinError(GetLastError());
@@ -133,3 +135,44 @@ HttpResult httpGet(const std::string &url, const std::string &bearer)
     WinHttpCloseHandle(session);
     return res;
 }
+
+#else // Qt Network: Linux и другие платформы
+
+#include <QByteArray>
+#include <QEventLoop>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QUrl>
+
+HttpResult httpGet(const std::string &url, const std::string &bearer)
+{
+    HttpResult res;
+
+    QNetworkAccessManager nam;
+    QNetworkRequest request(QUrl(QString::fromStdString(url)));
+    request.setRawHeader("Accept", "application/json");
+    if (!bearer.empty())
+        request.setRawHeader("Authorization", "Bearer " + QByteArray::fromStdString(bearer));
+    request.setTransferTimeout(15000);
+
+    QNetworkReply *reply = nam.get(request);
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    loop.exec();
+
+    res.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QByteArray body = reply->readAll();
+    res.body = body.toStdString();
+
+    if (res.status == 0) {
+        res.error = reply->errorString().toStdString();
+    } else {
+        res.ok = res.status >= 200 && res.status < 300;
+    }
+
+    reply->deleteLater();
+    return res;
+}
+
+#endif

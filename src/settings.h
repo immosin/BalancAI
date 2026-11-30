@@ -22,5 +22,8 @@ void ensureConfigFile();
 
 AppSettings loadSettings();
 
+// Аккуратно меняет значение в [settings], сохраняя комментарии и порядок строк.
+bool updateSetting(const QString &key, const QString &value);
+
 const ProviderSettings *activeProvider(const AppSettings &settings);
 QVector<ProviderSettings> enabledProviders(const AppSettings &settings);

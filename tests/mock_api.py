@@ -9,10 +9,25 @@ SAMPLE = {
     ],
 }
 
+# Kimi / Moonshot: числа, а не строки, и валюта определяется хостом.
+MOONSHOT = {
+    "code": 0,
+    "data": {
+        "available_balance": 49.58894,
+        "voucher_balance": 46.58893,
+        "cash_balance": 3.00001,
+    },
+    "scode": "0x0",
+    "status": True,
+}
+
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path.startswith("/user/balance"):
+        if self.path.startswith("/v1/users/me/balance"):
+            body = json.dumps(MOONSHOT).encode()
+            self.send_response(200)
+        elif self.path.startswith("/user/balance"):
             body = json.dumps(SAMPLE).encode()
             self.send_response(200)
         elif self.path.startswith("/unauth"):
