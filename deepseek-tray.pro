@@ -1,4 +1,4 @@
-QT += core gui widgets
+QT += core gui widgets network
 
 CONFIG += c++17
 CONFIG -= debug_and_release
@@ -23,7 +23,5 @@ win32 {
     LIBS += -lwinhttp
     RC_FILE = src/app.rc
 }
-
-unix: QT += network
 
 msvc: QMAKE_CXXFLAGS += /utf-8

@@ -37,7 +37,8 @@
 #include <QDir>
 #include <QSettings>
 #include <QDateTime>
-#include <QSharedMemory>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QThreadPool>
@@ -803,12 +804,23 @@ int main(int argc, char **argv)
         return 3;
     }
 
+    // QLocalServer/QLocalSocket вместо QSharedMemory: на Linux общая память остаётся
+    // после kill, и следующий запуск ложно считал себя копией.
     const QString instanceKey =
-        qEnvironmentVariable("DSBAL_INSTANCE", QStringLiteral("DeepSeekTray.SingleInstance"));
-    QSharedMemory guard(instanceKey);
-    if (!guard.create(1)) {
-        logLine(QStringLiteral("already running, exiting"));
-        return 0;
+        qEnvironmentVariable("DSBAL_INSTANCE", QStringLiteral("DeepSeekTray"));
+    {
+        QLocalSocket probe;
+        probe.connectToServer(instanceKey);
+        if (probe.waitForConnected(300)) {
+            logLine(QStringLiteral("already running, exiting"));
+            return 0;
+        }
+    }
+    QLocalServer::removeServer(instanceKey);
+    QLocalServer instanceLock;
+    if (!instanceLock.listen(instanceKey)) {
+        logLine(QStringLiteral("FATAL: cannot create instance lock"));
+        return 3;
     }
 
     TrayApp tray;
