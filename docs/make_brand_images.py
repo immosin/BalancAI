@@ -130,7 +130,40 @@ def notification(lang):
     print("notification", lang, "ok")
 
 
+
+def social():
+    W, H = 1280, 640
+    img = Image.new("RGBA", (W, H), BG)
+    d = ImageDraw.Draw(img)
+
+    logo = Image.open(os.path.join(DOCS, "logo-256.png")).resize((170, 170), Image.NEAREST)
+    img.alpha_composite(logo, (110, 120))
+
+    word = pixel_word("BALANCAI", 10, {"A": GREEN, "I": GREEN})
+    img.alpha_composite(word, (300, 140))
+
+    d.text((304, 250), "AI API balance in the tray", font=FONT(28), fill=GRAY)
+    d.text((304, 292), "DeepSeek and Kimi", font=FONT(28), fill=GRAY)
+
+    x = 304
+    for label in ("Qt 5.15", "Windows · Linux", "MIT"):
+        x += chip(d, x, 360, label, 17) + 14
+
+    card_x, card_y, card_w, card_h = 740, 270, 460, 310
+    d.rounded_rectangle((card_x, card_y, card_x + card_w, card_y + card_h), radius=22, fill=CARD, outline=BORDER)
+
+    widget = Image.open(os.path.join(DOCS, "widget.png"))
+    widget = widget.resize((int(widget.width * 0.85), int(widget.height * 0.85)), Image.LANCZOS)
+    img.alpha_composite(widget, (card_x + (card_w - widget.width) // 2, card_y + 34))
+
+    icon = Image.open(os.path.join(DOCS, "icon-16.png")).resize((44, 44), Image.NEAREST)
+    img.alpha_composite(icon, (card_x + 144, card_y + 218))
+    d.text((card_x + 200, card_y + 228), "tray icon", font=FONT(15), fill=GRAY)
+
+    img.save(os.path.join(DOCS, "social-preview.png"))
+    print("social ok")
 if __name__ == "__main__":
     for language in ("en", "ru"):
         hero(language)
         notification(language)
+    social()
