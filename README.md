@@ -1,3 +1,5 @@
+[English](README.md) · [Русский](README.ru.md)
+
 <div align="center">
   <img src="docs/hero.png" width="900" alt="BalancAI">
 </div>
@@ -5,8 +7,8 @@
 <h1 align="center">BalancAI</h1>
 
 <p align="center">
-  Баланс AI-API в системном трее — DeepSeek и Kimi.<br>
-  Пиксельная цифра на иконке и крупная плашка рядом с часами.
+  AI API balance in the system tray — DeepSeek and Kimi.<br>
+  A pixel number on the icon and a large plate next to the clock.
 </p>
 
 <p align="center">
@@ -18,78 +20,78 @@
 
 ---
 
-## Зачем это нужно
+## Why
 
-Баланс API виден только в личном кабинете: чтобы проверить остаток, нужно открыть сайт, войти и найти нужную страницу. Когда деньги заканчиваются, запросы начинают падать с ошибкой — и это замечаешь уже по сломанному коду, а не по счёту.
+Your API balance only lives behind a login: to check what is left you open the dashboard, sign in and find the right page. When the money runs out, requests start failing — and you notice it from broken code, not from the invoice.
 
-BalancAI держит остаток на виду: цифра в трее и крупная плашка рядом с часами. Один взгляд — и понятно, хватит ли баланса на сегодняшнюю работу.
+BalancAI keeps the balance in sight: a number in the tray and a large plate next to the clock. One glance tells you whether today's work fits.
 
-## Возможности
+## Features
 
-- **Цифры в трее.** Пиксельные цифры 3×5: `44`, `2.2`, `1.5k`; красная `!` — если API недоступен или баланс исчерпан.
-- **Виджет у часов.** Плашка с знаком, цифрами 24 px и подписью валюты: перетаскивается, позиция запоминается, включается галочкой в меню.
-- **Несколько источников.** DeepSeek и Kimi (Moonshot); провайдеры описываются секциями `[providers.*]`, активный выбирается в настройках.
-- **Валюта на выбор.** `auto`, CNY или USD — в меню «Валюта» или кликом по плашке (auto → CNY → USD).
-- **Уведомление о низком балансе.** Порог — свой для каждого провайдера и валюты.
-- **Настройки на ходу.** Частота опроса, пороги, валюта и активный API — в `config.ini`, перечитывается без перезапуска.
-- **Windows и Linux.** На Windows — WinHTTP, на Linux — Qt Network; пути данных по XDG.
+- **Digits in the tray.** Pixel 3×5 digits: `44`, `2.2`, `1.5k`; a red `!` when the API is unreachable or the balance is gone.
+- **Widget near the clock.** A plate with the mark, 24 px digits and the currency: draggable, remembers its position, toggled from the menu.
+- **Multiple sources.** DeepSeek and Kimi (Moonshot); providers are described by `[providers.*]` sections, the active one is chosen in the settings.
+- **Currency of your choice.** `auto`, CNY or USD — from the “Currency” menu or by clicking the plate (auto → CNY → USD).
+- **Low balance notification.** The threshold is set per provider and per currency.
+- **Settings on the fly.** Refresh interval, thresholds, currency and the active API live in `config.ini` and are re-read without a restart.
+- **Windows and Linux.** WinHTTP on Windows, Qt Network elsewhere; data paths follow XDG.
 
 <p align="center">
-  <img src="docs/widget.png" alt="Виджет у часов" height="112">
+  <img src="docs/widget.png" alt="Widget near the clock" height="112">
   &nbsp;&nbsp;
-  <img src="docs/notification.png" alt="Уведомление о низком балансе" height="112">
+  <img src="docs/notification.png" alt="Low balance notification" height="112">
 </p>
 
-## Установка
+## Install
 
-**Windows.** Скачайте последнюю сборку со страницы [Releases](https://github.com/immosin/BalancAI/releases/latest):
+**Windows.** Download the latest build from the [Releases](https://github.com/immosin/BalancAI/releases/latest) page:
 
-| Файл | Что это |
+| File | What it is |
 | --- | --- |
-| `BalancAISetup.exe` | установщик, права администратора не нужны |
-| `BalancAI-portable.zip` | портативная сборка: распаковать и запустить `BalancAI.exe` |
+| `BalancAISetup.exe` | installer, no administrator rights needed |
+| `BalancAI-portable.zip` | portable build: unpack and run `BalancAI.exe` |
 
-Программа ставится в `%LOCALAPPDATA%\BalancAI`. Удаление — «Параметры → Приложения» или `Uninstall.exe` в папке установки.
+It installs to `%LOCALAPPDATA%\BalancAI`. Uninstall via Settings → Apps or `Uninstall.exe` in the install folder.
 
-**Linux.** Пока из исходников (AppImage и deb — в планах):
+**Linux.** From source for now (AppImage and deb are planned):
 
 ```bash
 sudo apt install -y build-essential qtbase5-dev qtbase5-dev-tools qt5-qmake
 git clone https://github.com/immosin/BalancAI.git
-cd deepseek-tray && qmake && make -j"$(nproc)"
+cd BalancAI && qmake && make -j"$(nproc)"
 ./BalancAI
 ```
 
-**Переход с DeepSeekTray.** Настройки и позиция виджета переносятся автоматически: при первом запуске BalancAI копирует `config.ini` и `ui.ini` из старого каталога (`%APPDATA%\DeepSeekTray` или `~/.config/deepseek-tray`).
+**Coming from DeepSeekTray.** Settings and the widget position migrate automatically: on first start BalancAI copies `config.ini` and `ui.ini` from the old folder (`%APPDATA%\DeepSeekTray` or `~/.config/deepseek-tray`).
 
-## Использование
+## Usage
 
-Правый клик по иконке — меню:
+Right-click the icon to open the menu:
 
-- **Обновить** — запросить баланс сейчас;
-- **Валюта** — `auto`, `CNY` или `USD` для иконки, виджета и уведомлений;
-- **Открыть настройки** — `config.ini` в блокноте;
-- **Виджет у часов** — плашка с крупными цифрами; клик по ней переключает валюту;
-- **Личный кабинет** — расход и пополнение у активного провайдера;
-- **Выход**.
+- **Refresh** — fetch the balance now;
+- **Currency** — `auto`, `CNY` or `USD` for the icon, widget and notifications;
+- **Open settings** — `config.ini` in Notepad;
+- **Widget near the clock** — the plate with large digits; clicking it cycles the currency;
+- **Dashboard** — usage and top-up for the active provider;
+- **Quit**.
 
-## Настройки
+## Settings
 
-Файл открывается из меню и перечитывается перед каждым обновлением — перезапуск не нужен. Windows: `%APPDATA%\BalancAI\config.ini`, Linux: `~/.config/balancai/config.ini`.
+The file opens from the menu and is re-read before every refresh — no restart needed. Windows: `%APPDATA%\BalancAI\config.ini`, Linux: `~/.config/balancai/config.ini`.
 
 ```ini
 [settings]
-refresh_minutes=5          ; период опроса, минуты (1–1440)
-low_balance_threshold=10   ; общий порог уведомления (0 — выключить)
-currency=auto              ; auto, CNY или USD (auto: CNY, затем USD)
-provider=deepseek          ; id активного источника
+refresh_minutes=5          ; refresh interval, minutes (1–1440)
+low_balance_threshold=10   ; global notification threshold (0 disables)
+currency=auto              ; auto, CNY or USD (auto: CNY, then USD)
+provider=deepseek          ; id of the active source
 
 [providers.deepseek]
 type=deepseek
 title=DeepSeek
 url=https://api.deepseek.com/user/balance
 console=https://platform.deepseek.com/usage
-key=                       ; пусто — ключ возьмётся из DEEPSEEK_API_KEY или профиля DSH
+key=                       ; empty — taken from DEEPSEEK_API_KEY or the DSH profile
 enabled=true
 
 [providers.kimi]
@@ -97,10 +99,10 @@ type=moonshot
 title=Kimi
 url=https://api.moonshot.ai/v1/users/me/balance
 console=https://platform.kimi.ai/console
-key=                       ; пусто — ключ возьмётся из MOONSHOT_API_KEY
+key=                       ; empty — taken from MOONSHOT_API_KEY
 enabled=false
 
-; свои пороги по валютам — для каждого провайдера отдельная секция
+; per-currency thresholds — one section per provider
 [thresholds.deepseek]
 CNY=10
 USD=1
@@ -109,56 +111,56 @@ USD=1
 USD=5
 ```
 
-Провайдеров может быть несколько: добавьте ещё одну секцию `[providers.<id>]` и укажите её id в `provider=`. Поддержаны типы `deepseek` и `moonshot` (он же `kimi`).
+You can have as many providers as you like: add another `[providers.<id>]` section and point `provider=` at it. Supported types are `deepseek` and `moonshot` (also known as `kimi`).
 
-Порог уведомления ищется по цепочке: ключ валюты в `[thresholds.<id>]` → `default=` в той же секции → общий `low_balance_threshold`. Если у провайдера заданы только отдельные валюты, остальные не контролируются; `0` отключает уведомления для этой валюты.
+The notification threshold is resolved in order: the currency key in `[thresholds.<id>]` → `default=` in the same section → the global `low_balance_threshold`. If a provider lists only some currencies, the rest are not watched; `0` disables notifications for that currency.
 
-Для Kimi валюта определяется хостом: `api.moonshot.ai` — доллары, `api.moonshot.cn` — юани. Ключи этих платформ независимы, чужой ключ вернёт 401.
+For Kimi the currency comes from the host: `api.moonshot.ai` is USD, `api.moonshot.cn` is CNY. Keys for the two platforms are independent, and a key from the other platform returns 401.
 
-## Сборка
+## Building
 
-**Windows.** Нужны Qt 5.15.2 (msvc2022), Visual Studio 2022 и Python 3.
+**Windows.** Requires Qt 5.15.2 (msvc2022), Visual Studio 2022 and Python 3.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-and-deploy.ps1
 ```
 
-| Скрипт | Что делает |
+| Script | What it does |
 | --- | --- |
-| `build-qmake.bat` | `qmake` + `nmake`, релизная сборка приложения |
-| `scripts\build-and-deploy.ps1` | всё сразу: приложение, `windeployqt`, установщик и zip |
-| `installer\build-installer.bat` | только `Uninstall.exe` и `BalancAISetup.exe` |
-| `tests\run-tests.ps1` | проверки на локальном mock: DeepSeek и Kimi |
+| `build-qmake.bat` | `qmake` + `nmake`, release build of the app |
+| `scripts\build-and-deploy.ps1` | everything: app, `windeployqt`, installer and zip |
+| `installer\build-installer.bat` | only `Uninstall.exe` and `BalancAISetup.exe` |
+| `tests\run-tests.ps1` | checks against a local mock: DeepSeek and Kimi |
 
-**Linux.** `qmake && make` из корня репозитория; зависимость — `qtbase5-dev` (Qt 5.15) и `build-essential`.
+**Linux.** `qmake && make` from the repository root; dependencies are `qtbase5-dev` (Qt 5.15) and `build-essential`.
 
-Проверка без трея: `BalancAI --check`, выбор источника: `--check --provider kimi`, отрисовка: `--render <папка>`.
+Headless checks: `BalancAI --check`, pick a provider with `--check --provider kimi`, render icons with `--render <dir>`.
 
-## Знак
+## The mark
 
-Пиксельный бансай 16×16: сетка, пять цветов, без сглаживания. Исходники и генераторы — `src/balancai.ico`, `docs/make_icons.py`; цифры в трее собраны тем же приёмом (шрифт 3×5, обводка 1 px).
+A pixel bonsai on a 16×16 grid: five colours, no anti-aliasing. Sources and generators live in `src/balancai.ico` and `docs/make_icons.py`; the tray digits use the same approach (3×5 font, 1 px outline).
 
-## Структура
+## Layout
 
 ```text
-src/main.cpp        приложение: трей, виджет, пиксельные цифры иконки
-src/provider.*      провайдеры баланса: DeepSeek и Moonshot, разбор ответов
-src/settings.*      config.ini: параметры и список источников
-src/http.*          WinHTTP на Windows, Qt Network на остальных платформах
-src/appdirs.*       пути данных: %APPDATA% или ~/.config, миграция со старого имени
-installer/          установщик и деинсталлятор на Win32
-scripts/            сборка и упаковка
-tests/              mock API и проверки
-docs/               изображения, генераторы знака и мокапов
+src/main.cpp        app: tray, widget, pixel icon digits
+src/provider.*      balance providers: DeepSeek and Moonshot, response parsing
+src/settings.*      config.ini: parameters and the list of sources
+src/http.*          WinHTTP on Windows, Qt Network elsewhere
+src/appdirs.*       data paths: %APPDATA% or ~/.config, migration from the old name
+installer/          Win32 installer and uninstaller
+scripts/            build and packaging
+tests/              mock API and checks
+docs/               images, mark and mockup generators
 ```
 
-## Планы
+## Roadmap
 
-- [ ] Лимиты Kimi Code CLI (квоты окна) в дополнение к балансу.
-- [ ] Показывать доллары и юани одновременно — в иконке, виджете и тултипе.
-- [ ] AppImage и deb для Linux.
-- [ ] Другие провайдеры (OpenAI, Anthropic и т. п.) в том же интерфейсе.
+- [ ] Kimi Code CLI limits (window quotas) alongside the balance.
+- [ ] Show USD and CNY at the same time — in the icon, widget and tooltip.
+- [ ] AppImage and deb for Linux.
+- [ ] More providers (OpenAI, Anthropic, etc.) behind the same interface.
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
