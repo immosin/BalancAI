@@ -42,7 +42,7 @@ BalancAI держит остаток на виду: цифра в трее и к
 
 ## Установка
 
-**Windows.** Скачайте последнюю сборку со страницы [Releases](https://github.com/immosin/deepseek-tray/releases/latest):
+**Windows.** Скачайте последнюю сборку со страницы [Releases](https://github.com/immosin/BalancAI/releases/latest):
 
 | Файл | Что это |
 | --- | --- |
@@ -55,7 +55,7 @@ BalancAI держит остаток на виду: цифра в трее и к
 
 ```bash
 sudo apt install -y build-essential qtbase5-dev qtbase5-dev-tools qt5-qmake
-git clone https://github.com/immosin/deepseek-tray.git
+git clone https://github.com/immosin/BalancAI.git
 cd deepseek-tray && qmake && make -j"$(nproc)"
 ./BalancAI
 ```
