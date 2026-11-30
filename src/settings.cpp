@@ -223,6 +223,48 @@ AppSettings loadSettings()
     return settings;
 }
 
+bool updateSetting(const QString &key, const QString &value)
+{
+    QFile file(configFilePath());
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return false;
+    QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    file.close();
+
+    bool inSettings = false;
+    bool replaced = false;
+    for (int i = 0; i < lines.size(); ++i) {
+        const QString trimmed = lines[i].trimmed();
+        if (trimmed.startsWith(QLatin1Char('['))) {
+            inSettings = trimmed.compare(QLatin1String("[settings]"), Qt::CaseInsensitive) == 0;
+            continue;
+        }
+        if (inSettings && trimmed.section(QLatin1Char('='), 0, 0).trimmed() == key) {
+            lines[i] = key + QLatin1Char('=') + value;
+            replaced = true;
+            break;
+        }
+    }
+
+    if (!replaced) {
+        for (int i = 0; i < lines.size(); ++i) {
+            if (lines[i].trimmed().compare(QLatin1String("[settings]"), Qt::CaseInsensitive) == 0) {
+                lines.insert(i + 1, key + QLatin1Char('=') + value);
+                replaced = true;
+                break;
+            }
+        }
+    }
+    if (!replaced)
+        return false;
+
+    QFile out(configFilePath());
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+        return false;
+    out.write(lines.join(QLatin1Char('\n')).toUtf8());
+    return true;
+}
+
 const ProviderSettings *activeProvider(const AppSettings &settings)
 {
     for (const ProviderSettings &provider : settings.providers) {

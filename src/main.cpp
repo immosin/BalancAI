@@ -16,6 +16,8 @@
 #include <QSystemTrayIcon>
 #include <QMenu>
 #include <QAction>
+#include <QActionGroup>
+#include <QSignalBlocker>
 #include <QTimer>
 #include <QFrame>
 #include <QLabel>
@@ -181,7 +183,7 @@ public:
     void placeNearClock();
 
 signals:
-    void refreshRequested();
+    void currencyCycleRequested();
     void positionMoved(const QPoint &pos);
 
 protected:
@@ -269,6 +271,7 @@ void BalanceWidget::placeNearClock()
 
 void BalanceWidget::restorePosition()
 {
+
     QSettings ui(uiStateFilePath(), QSettings::IniFormat);
     const int x = ui.value(QStringLiteral("ui/widgetX"), -1).toInt();
     const int y = ui.value(QStringLiteral("ui/widgetY"), -1).toInt();
@@ -312,7 +315,7 @@ void BalanceWidget::mouseReleaseEvent(QMouseEvent *event)
         if (m_dragging)
             emit positionMoved(pos());
         else
-            emit refreshRequested();
+            emit currencyCycleRequested();
         m_dragging = false;
     }
     QFrame::mouseReleaseEvent(event);
@@ -336,6 +339,8 @@ public:
 
 private:
     void reloadSettings();
+    void setCurrency(const QString &code);
+    void cycleCurrency();
     void refresh();
     void apply(const QVector<ProviderSnapshot> &snapshots);
     void updateUi();
@@ -349,6 +354,7 @@ private:
     QAction *m_actSettings = nullptr;
     QAction *m_actWidget = nullptr;
     QAction *m_actConsole = nullptr;
+    QActionGroup *m_currencyGroup = nullptr;
     BalanceWidget *m_widget = nullptr;
     QTimer m_timer;
     AppSettings m_settings;
@@ -375,6 +381,18 @@ TrayApp::TrayApp(QObject *parent)
         ensureConfigFile();
         QDesktopServices::openUrl(QUrl::fromLocalFile(configFilePath()));
     });
+    QMenu *currencyMenu = m_menu.addMenu(QStringLiteral("Валюта"));
+    m_currencyGroup = new QActionGroup(this);
+    m_currencyGroup->setExclusive(true);
+    const QStringList currencies = {QStringLiteral("auto"), QStringLiteral("CNY"), QStringLiteral("USD")};
+    for (const QString &code : currencies) {
+        QAction *action = currencyMenu->addAction(code);
+        action->setCheckable(true);
+        action->setData(code);
+        m_currencyGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, code]() { setCurrency(code); });
+    }
+
 
     QSettings ui(uiStateFilePath(), QSettings::IniFormat);
     const bool widgetVisible = ui.value(QStringLiteral("ui/widgetVisible"), true).toBool();
@@ -396,7 +414,7 @@ TrayApp::TrayApp(QObject *parent)
 
     m_widget = new BalanceWidget();
     m_widget->setMenu(&m_menu);
-    connect(m_widget, &BalanceWidget::refreshRequested, this, &TrayApp::refresh);
+    connect(m_widget, &BalanceWidget::currencyCycleRequested, this, &TrayApp::cycleCurrency);
     connect(m_widget, &BalanceWidget::positionMoved, this, [](const QPoint &pos) {
         QSettings state(uiStateFilePath(), QSettings::IniFormat);
         state.setValue(QStringLiteral("ui/widgetX"), pos.x());
@@ -430,6 +448,13 @@ void TrayApp::reloadSettings()
     m_settings = loadSettings();
     m_timer.setInterval(m_settings.general.refreshMinutes * 60 * 1000);
 
+    if (m_currencyGroup) {
+        const QSignalBlocker blocker(m_currencyGroup);
+        for (QAction *action : m_currencyGroup->actions())
+            action->setChecked(action->data().toString().compare(
+                                   m_settings.general.currency, Qt::CaseInsensitive) == 0);
+    }
+
     const ProviderSettings *provider = activeProvider(m_settings);
     if (m_actConsole) {
         m_actConsole->setEnabled(provider && !provider->console.isEmpty());
@@ -437,6 +462,24 @@ void TrayApp::reloadSettings()
                                   ? QStringLiteral("Личный кабинет %1").arg(provider->title)
                                   : QStringLiteral("Личный кабинет"));
     }
+}
+
+void TrayApp::setCurrency(const QString &code)
+{
+    if (!updateSetting(QStringLiteral("currency"), code))
+        logLine(QStringLiteral("WARN: не удалось записать currency в config.ini"));
+    reloadSettings();
+    updateUi();
+}
+
+void TrayApp::cycleCurrency()
+{
+    QString next = QStringLiteral("auto");
+    if (m_settings.general.currency.compare(QLatin1String("auto"), Qt::CaseInsensitive) == 0)
+        next = QStringLiteral("CNY");
+    else if (m_settings.general.currency.compare(QLatin1String("CNY"), Qt::CaseInsensitive) == 0)
+        next = QStringLiteral("USD");
+    setCurrency(next);
 }
 
 void TrayApp::start()
@@ -575,7 +618,7 @@ void TrayApp::updateUi()
             caption = QStringLiteral("нет связи");
         }
         m_widget->setBalance(value, caption, problem);
-        m_widget->setToolTip(provider ? provider->title : QString());
+        m_widget->setToolTip((provider ? provider->title : QString()) + QStringLiteral("\nклик — сменить валюту"));
     }
 
     if (m_actRefresh)
@@ -781,11 +824,23 @@ int main(int argc, char **argv)
 {
     bool check = false;
     bool render = false;
+    QString currencyToSet;
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--check") == 0)
             check = true;
         if (qstrcmp(argv[i], "--render") == 0)
             render = true;
+        if (qstrcmp(argv[i], "--set-currency") == 0 && i + 1 < argc)
+            currencyToSet = QString::fromLocal8Bit(argv[i + 1]);
+    }
+
+    if (!currencyToSet.isEmpty()) {
+        QCoreApplication app(argc, argv);
+        QCoreApplication::setApplicationName(QStringLiteral("DeepSeekTray"));
+        ensureConfigFile();
+        const bool ok = updateSetting(QStringLiteral("currency"), currencyToSet);
+        std::printf(ok ? "OK\n" : "ERROR\n");
+        return ok ? 0 : 1;
     }
 
     if (check)
