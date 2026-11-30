@@ -22,13 +22,13 @@ echo [installer] payload
 python gen_payload.py "%DIST%" "%~dp0."
 if errorlevel 1 exit /b 1
 
-echo [installer] DeepSeekTraySetup.exe
+echo [installer] BalancAISetup.exe
 rc /nologo /fo payload.res installer.rc
 if errorlevel 1 exit /b 1
-cl /nologo /O2 /EHsc /utf-8 /DUNICODE /D_UNICODE installer.cpp payload.res /link /SUBSYSTEM:WINDOWS /MANIFEST:NO user32.lib gdi32.lib /OUT:"%DIST%\DeepSeekTraySetup.exe"
+cl /nologo /O2 /EHsc /utf-8 /DUNICODE /D_UNICODE installer.cpp payload.res /link /SUBSYSTEM:WINDOWS /MANIFEST:NO user32.lib gdi32.lib /OUT:"%DIST%\BalancAISetup.exe"
 if errorlevel 1 exit /b 1
 
-echo [installer] OK: %DIST%\DeepSeekTraySetup.exe
+echo [installer] OK: %DIST%\BalancAISetup.exe
 
 
 

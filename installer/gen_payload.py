@@ -13,7 +13,7 @@ def main() -> int:
 
     dist = os.path.abspath(sys.argv[1])
     out = os.path.abspath(sys.argv[2])
-    skip = {"deepseektraysetup.exe"}
+    skip = {"balancaisetup.exe"}
 
     files = []
     for root, _dirs, names in os.walk(dist):
@@ -22,7 +22,7 @@ def main() -> int:
             rel = os.path.relpath(full, dist)
             first = rel.split(os.sep)[0].lower()
             # страховка: не затягивать вложенную установку в payload
-            if first == "deepseektray":
+            if first == "balancai":
                 continue
             if rel.lower() in skip or rel.lower().endswith(".pdb") or rel.lower().endswith(".zip") or rel.lower().endswith(".tmp"):
                 continue

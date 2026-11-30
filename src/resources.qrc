@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/">
+        <file>balancai-64.png</file>
+    </qresource>
+</RCC>

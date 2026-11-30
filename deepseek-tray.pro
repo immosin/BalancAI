@@ -4,13 +4,15 @@ CONFIG += c++17
 CONFIG -= debug_and_release
 
 TEMPLATE = app
-TARGET = DeepSeekTray
+TARGET = BalancAI
 
 SOURCES += src/main.cpp \
            src/appdirs.cpp \
            src/http.cpp \
            src/provider.cpp \
            src/settings.cpp
+
+RESOURCES += src/resources.qrc
 
 HEADERS += src/appdirs.h \
            src/http.h \

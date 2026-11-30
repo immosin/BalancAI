@@ -1,20 +1,22 @@
-// DeepSeekTray — баланс API в системном трее Windows.
+// BalancAI — баланс API в системном трее Windows.
 //
 // Источники данных описываются в config.ini секциями [providers.<id>].
 // Пока поддержан один тип — deepseek; архитектура рассчитана на несколько.
 //
 // Режимы:
-//   DeepSeekTray.exe                        — иконка в трее и виджет
-//   DeepSeekTray.exe --check                — один запрос активного провайдера
-//   DeepSeekTray.exe --check --provider id  — проверка конкретного провайдера
-//   DeepSeekTray.exe --check --url URL      — запрос на произвольный URL (отладка)
-//   DeepSeekTray.exe --render DIR           — сохранить иконки и виджет в PNG
+//   BalancAI.exe                        — иконка в трее и виджет
+//   BalancAI.exe --check                — один запрос активного провайдера
+//   BalancAI.exe --check --provider id  — проверка конкретного провайдера
+//   BalancAI.exe --check --url URL      — запрос на произвольный URL (отладка)
+//   BalancAI.exe --render DIR           — сохранить иконки и виджет в PNG
 
 #include <QApplication>
 #include <QGuiApplication>
 #include <QCoreApplication>
 #include <QSystemTrayIcon>
 #include <QMenu>
+#include <algorithm>
+
 #include <QAction>
 #include <QActionGroup>
 #include <QSignalBlocker>
@@ -22,6 +24,7 @@
 #include <QFrame>
 #include <QLabel>
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QContextMenuEvent>
 #include <QScreen>
@@ -60,75 +63,108 @@ namespace {
 
 constexpr int kRetryMs = 60 * 1000;
 
-// Узкий шрифт позволяет сделать цифры выше при той же ширине иконки.
-QString condensedFamily()
+// Пиксельные цифры 3×5: в трее читаются чётче сглаженных, стиль совпадает со знаком.
+struct PixelGlyph {
+    QChar ch;
+    const char *rows[5];
+};
+
+const PixelGlyph kGlyphs[] = {
+    {QLatin1Char('0'), {"111", "101", "101", "101", "111"}},
+    {QLatin1Char('1'), {"010", "110", "010", "010", "111"}},
+    {QLatin1Char('2'), {"111", "001", "111", "100", "111"}},
+    {QLatin1Char('3'), {"111", "001", "111", "001", "111"}},
+    {QLatin1Char('4'), {"101", "101", "111", "001", "001"}},
+    {QLatin1Char('5'), {"111", "100", "111", "001", "111"}},
+    {QLatin1Char('6'), {"111", "100", "111", "101", "111"}},
+    {QLatin1Char('7'), {"111", "001", "010", "010", "010"}},
+    {QLatin1Char('8'), {"111", "101", "111", "101", "111"}},
+    {QLatin1Char('9'), {"111", "101", "111", "001", "111"}},
+    {QLatin1Char('.'), {"000", "000", "000", "000", "010"}},
+    {QLatin1Char('k'), {"100", "101", "110", "101", "101"}},
+    {QLatin1Char('!'), {"010", "010", "010", "000", "010"}},
+    {QLatin1Char('?'), {"111", "001", "010", "000", "010"}},
+    {QLatin1Char('-'), {"000", "000", "111", "000", "000"}},
+};
+
+const char *const *glyphRows(QChar ch)
 {
-    static const QStringList candidates = {
-        QStringLiteral("Bahnschrift SemiBold Condensed"),
-        QStringLiteral("Bahnschrift Condensed"),
-        QStringLiteral("Arial Narrow"),
-    };
-    static const QSet<QString> available = [] {
-        QSet<QString> set;
-        const QStringList families = QFontDatabase().families();
-        for (const QString &family : families)
-            set.insert(family);
-        return set;
-    }();
-    for (const QString &candidate : candidates) {
-        if (available.contains(candidate))
-            return candidate;
+    for (const PixelGlyph &glyph : kGlyphs) {
+        if (glyph.ch == ch)
+            return glyph.rows;
     }
-    return QString();
+    return nullptr;
 }
 
 QPixmap renderIcon(const QString &text, int size, bool problem)
 {
     QPixmap pm(size, size);
     pm.fill(Qt::transparent);
+    if (text.isEmpty())
+        return pm;
+
+    // Раскладка посимвольно: точка занимает 1 колонку и не раздувает «2.2».
+    QVector<QPoint> pixels;
+    int cursor = 0;
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar ch = text.at(i);
+        if (ch == QLatin1Char('.')) {
+            pixels.append(QPoint(cursor, 4));
+            ++cursor;
+            continue;
+        }
+        const char *const *glyph = glyphRows(ch);
+        if (!glyph)
+            glyph = glyphRows(QLatin1Char('?'));
+        for (int gy = 0; gy < 5; ++gy) {
+            for (int gx = 0; gx < 3; ++gx) {
+                if (glyph[gy][gx] == QLatin1Char('1'))
+                    pixels.append(QPoint(cursor + gx, gy));
+            }
+        }
+        cursor += 3;
+        const bool nextIsDot = (i + 1 < text.size()) && text.at(i + 1) == QLatin1Char('.');
+        if (i + 1 < text.size() && !nextIsDot)
+            ++cursor;
+    }
+    if (pixels.isEmpty())
+        return pm;
+
+    const int cols = cursor;
+    const int rows = 5;
+
+    int scale = 4;
+    while (scale > 1 && (cols * scale + 2 > size || rows * scale + 2 > size))
+        --scale;
+    const bool outline = (cols * scale + 2 <= size && rows * scale + 2 <= size);
+
+    const int width = cols * scale;
+    const int height = rows * scale;
+    const int ox = (size - width) / 2;
+    const int oy = (size - height) / 2;
 
     QPainter p(&pm);
-    p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
+    p.setRenderHint(QPainter::Antialiasing, false);
+    const auto draw = [&](int dx, int dy, const QColor &color) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        for (const QPoint &pt : pixels)
+            p.drawRect(QRect(ox + dx + pt.x() * scale, oy + dy + pt.y() * scale, scale, scale));
+    };
 
-    const qreal inset = qMax(0.0, size * 0.02);
-    const qreal radius = size * 0.20;
-    p.setPen(Qt::NoPen);
-    p.setBrush(problem ? QColor(150, 32, 32) : QColor(24, 24, 28));
-    p.drawRoundedRect(QRectF(inset, inset, size - 2 * inset, size - 2 * inset), radius, radius);
-
-    QFont f = QApplication::font();
-    const QString condensed = condensedFamily();
-    if (!condensed.isEmpty()) {
-        f.setFamily(condensed);
-        f.setBold(false); // SemiBold Condensed уже полужирный
-    } else {
-        f.setBold(true);
+    if (outline) {
+        const QColor halo(0, 0, 0, 205);
+        for (int dx = -1; dx <= 1; ++dx) {
+            for (int dy = -1; dy <= 1; ++dy) {
+                if (dx != 0 || dy != 0)
+                    draw(dx, dy, halo);
+            }
+        }
     }
-
-    QPainterPath path;
-    const qreal maxW = size * 0.90;
-    const qreal maxH = size * 0.82;
-    int px = qMax(6, qRound(size * 1.35));
-    for (; px >= 5; --px) {
-        f.setPixelSize(px);
-        path = QPainterPath();
-        path.addText(QPointF(0, 0), f, text);
-        const QRectF br = path.boundingRect();
-        if (br.width() <= maxW && br.height() <= maxH)
-            break;
-    }
-
-    const QRectF br = path.boundingRect();
-    path.translate((size - br.width()) / 2.0 - br.left(),
-                   (size - br.height()) / 2.0 - br.top());
-
-    p.setPen(Qt::NoPen);
-    p.setBrush(QColor(255, 255, 255));
-    p.drawPath(path);
+    draw(0, 0, problem ? QColor(255, 92, 92) : QColor(255, 255, 255));
     p.end();
     return pm;
 }
-
 QIcon buildIcon(const QString &text, bool problem)
 {
     QIcon icon;
@@ -228,11 +264,22 @@ BalanceWidget::BalanceWidget(QWidget *parent)
     setAttribute(Qt::WA_StyledBackground, true);
     setAttribute(Qt::WA_ShowWithoutActivating);
     setWindowFlag(Qt::WindowDoesNotAcceptFocus, true);
-    setWindowTitle(QStringLiteral("DeepSeekTray"));
+    setWindowTitle(QStringLiteral("BalancAI"));
 
-    auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(15, 6, 15, 8);
-    layout->setSpacing(0);
+    auto *outer = new QHBoxLayout(this);
+    outer->setContentsMargins(12, 6, 14, 7);
+    outer->setSpacing(9);
+
+    auto *logo = new QLabel(this);
+    logo->setObjectName(QStringLiteral("logo"));
+    logo->setPixmap(QPixmap(QStringLiteral(":/balancai-64.png"))
+                        .scaled(18, 18, Qt::KeepAspectRatio, Qt::FastTransformation));
+    logo->setFixedSize(18, 18);
+    logo->setAlignment(Qt::AlignCenter);
+    outer->addWidget(logo, 0, Qt::AlignVCenter);
+
+    auto *text = new QVBoxLayout();
+    text->setSpacing(0);
 
     m_value = new QLabel(this);
     m_value->setObjectName(QStringLiteral("value"));
@@ -242,11 +289,12 @@ BalanceWidget::BalanceWidget(QWidget *parent)
     m_caption->setObjectName(QStringLiteral("caption"));
     m_caption->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
-    layout->addWidget(m_value);
-    layout->addWidget(m_caption);
+    text->addWidget(m_value);
+    text->addWidget(m_caption);
+    outer->addLayout(text, 1);
 
-    setFixedSize(132, 58);
-    setBalance(QStringLiteral("—"), QStringLiteral("DeepSeek"), false);
+    setFixedSize(154, 58);
+    setBalance(QStringLiteral("—"), QStringLiteral("BalancAI"), false);
 }
 
 void BalanceWidget::setBalance(const QString &value, const QString &caption, bool problem)
@@ -388,7 +436,7 @@ TrayApp::TrayApp(QObject *parent)
     reloadSettings();
 
     m_tray.setContextMenu(&m_menu);
-    m_tray.setToolTip(QStringLiteral("DeepSeekTray: загрузка…"));
+    m_tray.setToolTip(QStringLiteral("BalancAI: загрузка…"));
 
     m_actRefresh = m_menu.addAction(QStringLiteral("Обновить"));
     connect(m_actRefresh, &QAction::triggered, this, &TrayApp::refresh);
@@ -594,9 +642,9 @@ void TrayApp::updateUi()
 
     QString tip;
     if (m_snapshots.isEmpty()) {
-        tip = QStringLiteral("DeepSeekTray: нет данных");
+        tip = QStringLiteral("BalancAI: нет данных");
         if (!provider)
-            tip = QStringLiteral("DeepSeekTray: нет включённых провайдеров");
+            tip = QStringLiteral("BalancAI: нет включённых провайдеров");
     } else {
         QStringList lines;
         for (const ProviderSnapshot &snapshot : m_snapshots) {
@@ -622,7 +670,7 @@ void TrayApp::updateUi()
 
     if (m_widget) {
         QString value = QStringLiteral("—");
-        QString caption = provider ? provider->title : QStringLiteral("DeepSeekTray");
+        QString caption = provider ? provider->title : QStringLiteral("BalancAI");
         if (haveData) {
             const BalanceInfo *info = pickInfo(active->result, m_settings.general.currency);
             if (info) {
@@ -721,7 +769,7 @@ void TrayApp::maybeNotify()
 static int runCheck(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("DeepSeekTray"));
+    QCoreApplication::setApplicationName(QStringLiteral("BalancAI"));
 
     QString url;
     QString providerId;
@@ -855,7 +903,7 @@ int main(int argc, char **argv)
 
     if (!currencyToSet.isEmpty()) {
         QCoreApplication app(argc, argv);
-        QCoreApplication::setApplicationName(QStringLiteral("DeepSeekTray"));
+        QCoreApplication::setApplicationName(QStringLiteral("BalancAI"));
         ensureConfigFile();
         const bool ok = updateSetting(QStringLiteral("currency"), currencyToSet);
         std::printf(ok ? "OK\n" : "ERROR\n");
@@ -870,7 +918,8 @@ int main(int argc, char **argv)
     QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
     QApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("DeepSeekTray"));
+    QCoreApplication::setApplicationName(QStringLiteral("BalancAI"));
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/balancai-64.png")));
     QApplication::setQuitOnLastWindowClosed(false);
 
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
@@ -881,7 +930,7 @@ int main(int argc, char **argv)
     // QLocalServer/QLocalSocket вместо QSharedMemory: на Linux общая память остаётся
     // после kill, и следующий запуск ложно считал себя копией.
     const QString instanceKey =
-        qEnvironmentVariable("DSBAL_INSTANCE", QStringLiteral("DeepSeekTray"));
+        qEnvironmentVariable("DSBAL_INSTANCE", QStringLiteral("BalancAI"));
     {
         QLocalSocket probe;
         probe.connectToServer(instanceKey);

@@ -278,7 +278,7 @@ inline bool WriteUninstallKey(const std::wstring &dir)
 {
     HKEY key = nullptr;
     if (RegCreateKeyExW(HKEY_CURRENT_USER,
-                        L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DeepSeekTray",
+                        L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BalancAI",
                         0, nullptr, 0, KEY_WRITE, nullptr, &key, nullptr) != ERROR_SUCCESS)
         return false;
 
@@ -287,11 +287,11 @@ inline bool WriteUninstallKey(const std::wstring &dir)
                        static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t)));
     };
 
-    setStr(L"DisplayName", L"DeepSeekTray");
-    setStr(L"DisplayVersion", L"0.5.0");
-    setStr(L"Publisher", L"DeepSeekTray");
+    setStr(L"DisplayName", L"BalancAI");
+    setStr(L"DisplayVersion", L"0.6.0");
+    setStr(L"Publisher", L"BalancAI");
     setStr(L"InstallLocation", dir);
-    setStr(L"DisplayIcon", dir + L"\\DeepSeekTray.exe");
+    setStr(L"DisplayIcon", dir + L"\\BalancAI.exe");
     setStr(L"UninstallString", L"\"" + dir + L"\\Uninstall.exe\"");
     setStr(L"QuietUninstallString", L"\"" + dir + L"\\Uninstall.exe\" /S");
 
@@ -305,7 +305,7 @@ inline bool WriteUninstallKey(const std::wstring &dir)
 inline void RemoveUninstallKey()
 {
     RegDeleteTreeW(HKEY_CURRENT_USER,
-                   L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DeepSeekTray");
+                   L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BalancAI");
 }
 
 inline void LogLine(const std::wstring &path, const std::wstring &text)

@@ -23,7 +23,7 @@ QString templateKey()
 QString configTemplate(const QString &key)
 {
     return QStringLiteral(
-               "; DeepSeekTray — настройки.\n"
+               "; BalancAI — настройки.\n"
                "; Файл перечитывается перед каждым обновлением, перезапуск не нужен.\n"
                "\n"
                "[settings]\n"

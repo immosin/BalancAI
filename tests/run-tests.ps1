@@ -8,8 +8,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path $root 'dist\DeepSeekTray.exe'
-if (-not (Test-Path $exe)) { $exe = Join-Path $root 'build-qmake\DeepSeekTray.exe' }
+$exe = Join-Path $root 'dist\BalancAI.exe'
+if (-not (Test-Path $exe)) { $exe = Join-Path $root 'build-qmake\BalancAI.exe' }
 if (-not (Test-Path $exe)) { throw 'Сначала соберите проект (build-qmake.bat).' }
 
 $python = (Get-Command python).Source

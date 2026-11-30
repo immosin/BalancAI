@@ -1,4 +1,4 @@
-// Uninstall.exe — удаление DeepSeekTray из профиля пользователя.
+// Uninstall.exe — удаление BalancAI из профиля пользователя.
 //
 // Удаляет ярлыки, ключ «Программ и компонент», останавливает приложение
 // и через cmd удаляет собственную папку (процесс к этому моменту уже завершён).
@@ -48,17 +48,17 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
     wchar_t tmp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tmp);
-    g_log = std::wstring(tmp) + L"DeepSeekTrayUninstall.log";
+    g_log = std::wstring(tmp) + L"BalancAIUninstall.log";
 
     const bool silent = IsSilent();
     const std::wstring dir = OwnDir();
 
     if (!silent) {
         const std::wstring text =
-            L"Удалить DeepSeekTray?\r\n\r\n"
+            L"Удалить BalancAI?\r\n\r\n"
             L"Приложение будет остановлено, ярлыки и запись в списке программ удалены.\r\n"
-            L"Лог и настройки останутся в %APPDATA%\\DeepSeekTray.";
-        const int r = MessageBoxW(nullptr, text.c_str(), L"Удаление DeepSeekTray",
+            L"Лог и настройки останутся в %APPDATA%\\BalancAI.";
+        const int r = MessageBoxW(nullptr, text.c_str(), L"Удаление BalancAI",
                                   MB_ICONQUESTION | MB_YESNO | MB_DEFBUTTON2);
         if (r != IDYES)
             return 0;
@@ -66,16 +66,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 
     LogLine(g_log, L"uninstall dir: " + dir);
 
-    KillByName(L"DeepSeekTray.exe");
-    WaitProcessGone(L"DeepSeekTray.exe");
+    KillByName(L"BalancAI.exe");
+    WaitProcessGone(L"BalancAI.exe");
 
     const std::wstring startupDir = GetKnownFolder(CSIDL_STARTUP);
     if (!startupDir.empty())
-        DeleteFileW((startupDir + L"\\DeepSeekTray.lnk").c_str());
+        DeleteFileW((startupDir + L"\\BalancAI.lnk").c_str());
 
     const std::wstring programs = GetKnownFolder(CSIDL_PROGRAMS);
     if (!programs.empty())
-        DeleteFileW((programs + L"\\DeepSeekTray.lnk").c_str());
+        DeleteFileW((programs + L"\\BalancAI.lnk").c_str());
 
     RemoveUninstallKey();
 

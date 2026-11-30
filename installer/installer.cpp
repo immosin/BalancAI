@@ -1,6 +1,6 @@
-// DeepSeekTraySetup — установщик без прав администратора.
+// BalancAISetup — установщик без прав администратора.
 //
-// Кладёт файлы в %LOCALAPPDATA%\DeepSeekTray, создаёт ярлыки (Startup и меню «Пуск»),
+// Кладёт файлы в %LOCALAPPDATA%\BalancAI, создаёт ярлыки (Startup и меню «Пуск»),
 // запись в «Программы и компоненты» и запускает приложение.
 //
 // Ключи: /S (тихая установка), /dir=<путь>, /startup=<папка>, /log=<файл>,
@@ -65,8 +65,8 @@ std::wstring DefaultTarget()
 {
     const std::wstring base = GetKnownFolder(CSIDL_LOCAL_APPDATA);
     if (base.empty())
-        return L"C:\\DeepSeekTray";
-    return base + L"\\DeepSeekTray";
+        return L"C:\\BalancAI";
+    return base + L"\\BalancAI";
 }
 
 Options ParseOptions()
@@ -195,9 +195,9 @@ bool Install(const Options &o, std::wstring &err, std::wstring &installedDir)
             const std::wstring roaming = GetKnownFolder(CSIDL_APPDATA);
             const std::wstring publicDir = GetKnownFolder(CSIDL_COMMON_DOCUMENTS);
             const std::wstring candidates[] = {
-                local + L"\\Programs\\DeepSeekTray",
-                roaming + L"\\DeepSeekTray",
-                publicDir + L"\\DeepSeekTray",
+                local + L"\\Programs\\BalancAI",
+                roaming + L"\\BalancAI",
+                publicDir + L"\\BalancAI",
             };
 
             for (const std::wstring &cand : candidates) {
@@ -222,20 +222,20 @@ bool Install(const Options &o, std::wstring &err, std::wstring &installedDir)
             err = L"Не удалось создать папку:\r\n" + o.dir + L"\r\n\r\n" + dirErr +
                   L"\r\n\r\nВыберите другую папку кнопкой «Обзор…».\r\n"
                   L"Если установщик запущен из окна DeepSeek Harness, закройте его и "
-                  L"запустите DeepSeekTraySetup.exe двойным щелчком в Проводнике."
+                  L"запустите BalancAISetup.exe двойным щелчком в Проводнике."
                   L"\r\n\r\n" + TokenDiagnostics();
             return false;
         }
     }
 
-    KillByName(L"DeepSeekTray.exe");
-    WaitProcessGone(L"DeepSeekTray.exe");
+    KillByName(L"BalancAI.exe");
+    WaitProcessGone(L"BalancAI.exe");
     Sleep(100);
 
     if (!InstallFiles(dir, err))
         return false;
 
-    const std::wstring exe = dir + L"\\DeepSeekTray.exe";
+    const std::wstring exe = dir + L"\\BalancAI.exe";
 
     if (!o.noStartup) {
         const std::wstring startupDir =
@@ -243,9 +243,9 @@ bool Install(const Options &o, std::wstring &err, std::wstring &installedDir)
         if (!startupDir.empty()) {
             std::wstring lgErr;
             EnsureDirEx(startupDir, &lgErr);
-            const std::wstring lnk = startupDir + L"\\DeepSeekTray.lnk";
+            const std::wstring lnk = startupDir + L"\\BalancAI.lnk";
             if (o.autoStart) {
-                if (!CreateShortcutW(lnk, exe, dir, L"DeepSeek API balance in tray"))
+                if (!CreateShortcutW(lnk, exe, dir, L"BalancAI — баланс AI-API в трее"))
                     LogLine(g_log, L"WARN: не удалось создать ярлык автозапуска: " + lnk + L" (" + lgErr + L")");
                 else
                     LogLine(g_log, L"autostart: " + lnk);
@@ -258,8 +258,8 @@ bool Install(const Options &o, std::wstring &err, std::wstring &installedDir)
         if (!programs.empty()) {
             std::wstring lgErr;
             EnsureDirEx(programs, &lgErr);
-            const std::wstring lnk = programs + L"\\DeepSeekTray.lnk";
-            if (!CreateShortcutW(lnk, exe, dir, L"DeepSeek API balance in tray"))
+            const std::wstring lnk = programs + L"\\BalancAI.lnk";
+            if (!CreateShortcutW(lnk, exe, dir, L"BalancAI — баланс AI-API в трее"))
                 LogLine(g_log, L"WARN: не удалось создать ярлык меню Пуск: " + lnk + L" (" + lgErr + L")");
             else
                 LogLine(g_log, L"start menu: " + lnk);
@@ -316,7 +316,7 @@ void BrowseForFolder()
     BROWSEINFOW bi{};
     wchar_t display[MAX_PATH]{};
     bi.hwndOwner = g_hwnd;
-    bi.lpszTitle = L"Куда установить DeepSeekTray";
+    bi.lpszTitle = L"Куда установить BalancAI";
     bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
     bi.pszDisplayName = display;
     LPITEMIDLIST pidl = SHBrowseForFolderW(&bi);
@@ -393,7 +393,7 @@ void DoInstall()
                 return;
             }
             MessageBoxW(g_hwnd, L"Не удалось запустить установщик с повышением прав.",
-                        L"DeepSeekTray", MB_ICONWARNING | MB_OK);
+                        L"BalancAI", MB_ICONWARNING | MB_OK);
         }
 
         EnableWindow(g_btnInstall, TRUE);
@@ -411,12 +411,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         g_hwnd = hwnd;
         CreateFonts();
 
-        HWND title = MakeControl(L"STATIC", L"DeepSeekTray",
+        HWND title = MakeControl(L"STATIC", L"BalancAI",
                                  SS_LEFT, 20, 16, 440, 26, 0, g_fontTitle);
         (void)title;
 
         MakeControl(L"STATIC",
-                    L"Иконка с балансом DeepSeek API в системном трее.\r\n"
+                    L"Иконка с балансом AI-API в системном трее.\r\n"
                     L"Устанавливается в профиль пользователя, права администратора не нужны.",
                     SS_LEFT, 20, 46, 440, 40, 0, g_font);
 
@@ -499,7 +499,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int)
     if (g_log.empty()) {
         wchar_t tmp[MAX_PATH]{};
         GetTempPathW(MAX_PATH, tmp);
-        g_log = std::wstring(tmp) + L"DeepSeekTraySetup.log";
+        g_log = std::wstring(tmp) + L"BalancAISetup.log";
     }
 
     if (g_silent) {
@@ -528,14 +528,14 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int)
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
     wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
-    wc.lpszClassName = L"DeepSeekTraySetupWnd";
+    wc.lpszClassName = L"BalancAISetupWnd";
     RegisterClassExW(&wc);
 
     RECT rc{0, 0, kClientW, kClientH};
     AdjustWindowRectEx(&rc, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, FALSE, 0);
 
     HWND hwnd = CreateWindowExW(
-        0, wc.lpszClassName, L"Установка DeepSeekTray",
+        0, wc.lpszClassName, L"Установка BalancAI",
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT,
         rc.right - rc.left, rc.bottom - rc.top,

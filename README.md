@@ -1,19 +1,19 @@
 <div align="center">
-  <img src="docs/hero.png" width="840" alt="DeepSeekTray">
+  <img src="docs/hero.png" width="900" alt="BalancAI">
 </div>
 
-<h1 align="center">DeepSeekTray</h1>
+<h1 align="center">BalancAI</h1>
 
 <p align="center">
-  Баланс API в системном трее — DeepSeek и Kimi.<br>
-  Цифра на иконке и крупная плашка рядом с часами.
+  Баланс AI-API в системном трее — DeepSeek и Kimi.<br>
+  Пиксельная цифра на иконке и крупная плашка рядом с часами.
 </p>
 
 <p align="center">
   <img alt="Platform Windows and Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6?logo=linux&logoColor=white">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-2ea44f">
   <img alt="Qt 5.15" src="https://img.shields.io/badge/Qt-5.15-41CD52?logo=qt&logoColor=white">
-  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-6e7781">
+  <img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-6e7781">
 </p>
 
 ---
@@ -22,12 +22,12 @@
 
 Баланс API виден только в личном кабинете: чтобы проверить остаток, нужно открыть сайт, войти и найти нужную страницу. Когда деньги заканчиваются, запросы начинают падать с ошибкой — и это замечаешь уже по сломанному коду, а не по счёту.
 
-DeepSeekTray держит остаток на виду: цифра в трее и крупная плашка рядом с часами. Один взгляд — и понятно, хватит ли баланса на сегодняшнюю работу.
+BalancAI держит остаток на виду: цифра в трее и крупная плашка рядом с часами. Один взгляд — и понятно, хватит ли баланса на сегодняшнюю работу.
 
 ## Возможности
 
-- **Иконка в трее.** Остаток цифрами (`44`, `2.2`, `1.5k`), красная — если API недоступен или баланс исчерпан.
-- **Виджет у часов.** Плашка с цифрами 24 px: перетаскивается, позиция запоминается, включается галочкой в меню.
+- **Цифры в трее.** Пиксельные цифры 3×5: `44`, `2.2`, `1.5k`; красная `!` — если API недоступен или баланс исчерпан.
+- **Виджет у часов.** Плашка с знаком, цифрами 24 px и подписью валюты: перетаскивается, позиция запоминается, включается галочкой в меню.
 - **Несколько источников.** DeepSeek и Kimi (Moonshot); провайдеры описываются секциями `[providers.*]`, активный выбирается в настройках.
 - **Валюта на выбор.** `auto`, CNY или USD — в меню «Валюта» или кликом по плашке (auto → CNY → USD).
 - **Уведомление о низком балансе.** Порог — свой для каждого провайдера и валюты.
@@ -46,10 +46,10 @@ DeepSeekTray держит остаток на виду: цифра в трее �
 
 | Файл | Что это |
 | --- | --- |
-| `DeepSeekTraySetup.exe` | установщик, права администратора не нужны |
-| `DeepSeekTray-portable.zip` | портативная сборка: распаковать и запустить `DeepSeekTray.exe` |
+| `BalancAISetup.exe` | установщик, права администратора не нужны |
+| `BalancAI-portable.zip` | портативная сборка: распаковать и запустить `BalancAI.exe` |
 
-Удаление — «Параметры → Приложения» или `Uninstall.exe` в папке установки.
+Программа ставится в `%LOCALAPPDATA%\BalancAI`. Удаление — «Параметры → Приложения» или `Uninstall.exe` в папке установки.
 
 **Linux.** Пока из исходников (AppImage и deb — в планах):
 
@@ -57,8 +57,10 @@ DeepSeekTray держит остаток на виду: цифра в трее �
 sudo apt install -y build-essential qtbase5-dev qtbase5-dev-tools qt5-qmake
 git clone https://github.com/immosin/deepseek-tray.git
 cd deepseek-tray && qmake && make -j"$(nproc)"
-./DeepSeekTray
+./BalancAI
 ```
+
+**Переход с DeepSeekTray.** Настройки и позиция виджета переносятся автоматически: при первом запуске BalancAI копирует `config.ini` и `ui.ini` из старого каталога (`%APPDATA%\DeepSeekTray` или `~/.config/deepseek-tray`).
 
 ## Использование
 
@@ -73,7 +75,7 @@ cd deepseek-tray && qmake && make -j"$(nproc)"
 
 ## Настройки
 
-Файл открывается из меню и перечитывается перед каждым обновлением — перезапуск не нужен. Windows: `%APPDATA%\DeepSeekTray\config.ini`, Linux: `~/.config/deepseek-tray/config.ini`.
+Файл открывается из меню и перечитывается перед каждым обновлением — перезапуск не нужен. Windows: `%APPDATA%\BalancAI\config.ini`, Linux: `~/.config/balancai/config.ini`.
 
 ```ini
 [settings]
@@ -125,25 +127,29 @@ powershell -ExecutionPolicy Bypass -File scripts\build-and-deploy.ps1
 | --- | --- |
 | `build-qmake.bat` | `qmake` + `nmake`, релизная сборка приложения |
 | `scripts\build-and-deploy.ps1` | всё сразу: приложение, `windeployqt`, установщик и zip |
-| `installer\build-installer.bat` | только `Uninstall.exe` и `DeepSeekTraySetup.exe` |
+| `installer\build-installer.bat` | только `Uninstall.exe` и `BalancAISetup.exe` |
 | `tests\run-tests.ps1` | проверки на локальном mock: DeepSeek и Kimi |
 
 **Linux.** `qmake && make` из корня репозитория; зависимость — `qtbase5-dev` (Qt 5.15) и `build-essential`.
 
-Проверка без трея: `DeepSeekTray --check`, выбор источника: `--check --provider kimi`, отрисовка: `--render <папка>`.
+Проверка без трея: `BalancAI --check`, выбор источника: `--check --provider kimi`, отрисовка: `--render <папка>`.
+
+## Знак
+
+Пиксельный бансай 16×16: сетка, пять цветов, без сглаживания. Исходники и генераторы — `src/balancai.ico`, `docs/make_icons.py`; цифры в трее собраны тем же приёмом (шрифт 3×5, обводка 1 px).
 
 ## Структура
 
 ```text
-src/main.cpp        приложение: трей, виджет, отрисовка иконки
+src/main.cpp        приложение: трей, виджет, пиксельные цифры иконки
 src/provider.*      провайдеры баланса: DeepSeek и Moonshot, разбор ответов
 src/settings.*      config.ini: параметры и список источников
 src/http.*          WinHTTP на Windows, Qt Network на остальных платформах
-src/appdirs.*       пути данных: %APPDATA% или ~/.config
+src/appdirs.*       пути данных: %APPDATA% или ~/.config, миграция со старого имени
 installer/          установщик и деинсталлятор на Win32
 scripts/            сборка и упаковка
 tests/              mock API и проверки
-docs/               изображения для README
+docs/               изображения, генераторы знака и мокапов
 ```
 
 ## Планы
